@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía: Calculadora HTTP/HTTPS en IBM ACE v13</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #1f2328;
+      background: #f7f8fa;
+      padding: 24px 16px 48px;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+
+    /* Header */
+    header { margin-bottom: 32px; }
+    header h1 { font-size: 1.55rem; font-weight: 700; color: #1f2328; margin-bottom: 6px; }
+    header p { color: #57606a; font-size: 0.93rem; }
+    .badge {
+      display: inline-block; background: #3b82d4; color: #fff;
+      font-size: 0.72rem; font-weight: 600; padding: 2px 8px;
+      border-radius: 20px; margin-left: 8px; vertical-align: middle;
+    }
+
+    /* Progress bar */
+    .progress-wrap { margin: 18px 0 28px; }
+    .progress-label { font-size: 0.82rem; color: #57606a; margin-bottom: 6px; }
+    .progress-bar-bg { background: #e5e7eb; border-radius: 999px; height: 8px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: #3b82d4; border-radius: 999px; transition: width .4s ease; }
+
+    /* Section headers */
+    .section-title {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: #57606a;
+      margin: 32px 0 10px; padding-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    /* Step cards */
+    .step {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+    .step.done { border-color: #22863a; background: #f6fff8; }
+    .step-header {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 16px; cursor: pointer; user-select: none;
+    }
+    .step-check {
+      flex-shrink: 0; margin-top: 2px;
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 2px solid #d1d5db; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, border-color .2s;
+    }
+    .step.done .step-check { background: #22863a; border-color: #22863a; }
+    .step-check svg { display: none; }
+    .step.done .step-check svg { display: block; }
+    .step-num {
+      flex-shrink: 0; font-size: 0.72rem; font-weight: 700; color: #57606a;
+      background: #f7f8fa; border: 1px solid #e5e7eb;
+      border-radius: 4px; padding: 1px 6px; margin-top: 2px;
+    }
+    .step.done .step-num { background: #dcfce7; border-color: #bbf7d0; color: #15803d; }
+    .step-title { font-weight: 600; font-size: 0.95rem; flex: 1; }
+    .step.done .step-title { color: #15803d; }
+    .toggle-icon { flex-shrink: 0; color: #57606a; font-size: 1rem; transition: transform .2s; margin-top: 2px; }
+    .step.open .toggle-icon { transform: rotate(180deg); }
+
+    /* Step body */
+    .step-body { display: none; padding: 0 16px 16px 48px; }
+    .step.open .step-body { display: block; }
+    .step-body p { margin-bottom: 10px; color: #1f2328; }
+    .step-body ul, .step-body ol { padding-left: 20px; margin-bottom: 10px; }
+    .step-body li { margin-bottom: 4px; }
+    .step-body strong { font-weight: 600; }
+    .step-body em { color: #57606a; font-style: normal; font-size: 0.88rem; }
+
+    /* Code blocks */
+    pre {
+      background: #f0f1f3; border: 1px solid #e5e7eb;
+      border-radius: 6px; padding: 12px 14px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.82rem; overflow-x: auto;
+      white-space: pre; margin-bottom: 10px; line-height: 1.5;
+    }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 0.84em; }
+    .inline-code { background: #f0f1f3; border: 1px solid #e5e7eb; border-radius: 3px; padding: 1px 5px; }
+
+    /* Note / tip boxes */
+    .note {
+      background: #eff6ff; border-left: 3px solid #3b82d4;
+      border-radius: 0 6px 6px 0; padding: 10px 12px;
+      margin-bottom: 10px; font-size: 0.88rem; color: #1e40af;
+    }
+    .warn {
+      background: #fffbeb; border-left: 3px solid #f59e0b;
+      border-radius: 0 6px 6px 0; padding: 10px 12px;
+      margin-bottom: 10px; font-size: 0.88rem; color: #92400e;
+    }
+
+    /* Mark-done button */
+    .btn-done {
+      display: inline-block; margin-top: 12px;
+      background: #3b82d4; color: #fff; border: none;
+      border-radius: 6px; padding: 7px 16px; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; transition: background .15s;
+    }
+    .btn-done:hover { background: #2563eb; }
+    .step.done .btn-done { background: #22863a; }
+    .step.done .btn-done::before { content: "✓ "; }
+
+    /* Footer */
+    footer {
+      text-align: center; margin-top: 48px; padding-top: 16px;
+      border-top: 1px solid #e5e7eb; font-size: 0.75rem; color: #57606a;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Calculadora HTTP/HTTPS en IBM App Connect Enterprise v13 <span class="badge">Principiante</span></h1>
+    <p>Guía paso a paso para crear un servicio REST que recibe dos números y un operador aritmético, realiza el cálculo en ESQL y devuelve el resultado en JSON. El servicio se expone en HTTPS usando un certificado de prueba generado con OpenSSL.</p>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="progress-label">Progreso: 0 de 14 pasos completados</div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- SECCIÓN 1 -->
+  <div class="section-title">Fase 1 — Preparación del entorno</div>
+
+  <!-- Paso 1 -->
+  <div class="step" id="step-1">
+    <div class="step-header" onclick="toggleStep('step-1')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">01</div>
+      <div class="step-title">Verificar instalación de IBM ACE v13 y abrir el Toolkit</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Confirma que IBM App Connect Enterprise v13 está instalado en tu máquina. En Linux el directorio de instalación suele ser <span class="inline-code">/opt/ibm/ace-13.x.x.x</span>.</p>
+      <pre>aceenv          # carga las variables de entorno de ACE
+mqsiprofile     # alternativa en instalaciones tradicionales
+ace version     # debe mostrar 13.x.x.x</pre>
+      <p>Abre el <strong>ACE Toolkit</strong> desde el menú de inicio o ejecutando:</p>
+      <pre>/opt/ibm/ace-13.x.x.x/ace toolkit</pre>
+      <div class="note">Si es la primera vez, acepta el directorio de workspace predeterminado o crea uno dedicado, por ejemplo <code>~/ace-workspace</code>.</div>
+      <button class="btn-done" onclick="markDone('step-1')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 2 -->
+  <div class="step" id="step-2">
+    <div class="step-header" onclick="toggleStep('step-2')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">02</div>
+      <div class="step-title">Crear un Integration Server de prueba local</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Necesitas un Integration Server para desplegar y probar el flujo. Crea uno desde la terminal:</p>
+      <pre>IntegrationServer --name IS_Calculadora \
+  --work-dir ~/ace-work/IS_Calculadora \
+  --admin-rest-api 7600 \
+  --http-port-number 7800 \
+  --https-port-number 7843</pre>
+      <p>O desde el Toolkit: <strong>Window → Preferences → Integration Servers → Add</strong>. Usa los mismos puertos.</p>
+      <div class="note">El puerto HTTPS 7843 es el que usaremos más adelante. Puedes cambiarlo; recuérdalo para los pasos de configuración SSL.</div>
+      <button class="btn-done" onclick="markDone('step-2')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 2 -->
+  <div class="section-title">Fase 2 — Certificado de prueba con OpenSSL</div>
+
+  <!-- Paso 3 -->
+  <div class="step" id="step-3">
+    <div class="step-header" onclick="toggleStep('step-3')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">03</div>
+      <div class="step-title">Generar la clave privada y el certificado auto-firmado</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Crea un directorio para los certificados y genera un par clave/certificado con OpenSSL:</p>
+      <pre>mkdir -p ~/ace-certs && cd ~/ace-certs
+
+# 1. Generar clave privada RSA de 2048 bits
+openssl genrsa -out server.key 2048
+
+# 2. Generar certificado auto-firmado (válido 365 días)
+openssl req -new -x509 -days 365 \
+  -key server.key \
+  -out server.crt \
+  -subj "/C=MX/ST=CDMX/L=CiudadDeMexico/O=MiEmpresa/CN=localhost"</pre>
+      <p>Deberías ver dos archivos: <span class="inline-code">server.key</span> y <span class="inline-code">server.crt</span>.</p>
+      <button class="btn-done" onclick="markDone('step-3')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 4 -->
+  <div class="step" id="step-4">
+    <div class="step-header" onclick="toggleStep('step-4')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">04</div>
+      <div class="step-title">Crear el almacén de claves PKCS#12 para ACE</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>ACE requiere el certificado en formato PKCS#12 (<span class="inline-code">.p12</span>). Convierte los archivos generados:</p>
+      <pre>openssl pkcs12 -export \
+  -in server.crt \
+  -inkey server.key \
+  -out server.p12 \
+  -name "calculadora-cert" \
+  -passout pass:cambiar123</pre>
+      <div class="warn">Recuerda la contraseña (<code>cambiar123</code> es solo un ejemplo). La necesitarás al configurar el Integration Server.</div>
+      <p>Verifica el contenido del almacén:</p>
+      <pre>openssl pkcs12 -info -in server.p12 -passin pass:cambiar123 -noout</pre>
+      <button class="btn-done" onclick="markDone('step-4')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 5 -->
+  <div class="step" id="step-5">
+    <div class="step-header" onclick="toggleStep('step-5')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">05</div>
+      <div class="step-title">Configurar HTTPS en el Integration Server</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Edita el archivo <span class="inline-code">server.conf.yaml</span> del Integration Server (ubicado en <span class="inline-code">~/ace-work/IS_Calculadora/config/</span>) y agrega la sección <code>ResourceManagers.HTTPSConnector</code>:</p>
+      <pre>ResourceManagers:
+  HTTPSConnector:
+    ListenerPort: 7843
+    KeystoreFile: /home/tu-usuario/ace-certs/server.p12
+    KeystorePassword: cambiar123
+    KeystoreType: PKCS12</pre>
+      <div class="note">Reemplaza <code>/home/tu-usuario</code> con tu ruta real. Puedes verificar el archivo con <code>cat ~/ace-work/IS_Calculadora/config/server.conf.yaml</code>.</div>
+      <p>Reinicia el Integration Server para aplicar los cambios:</p>
+      <pre>IntegrationServer --name IS_Calculadora --stop
+IntegrationServer --name IS_Calculadora \
+  --work-dir ~/ace-work/IS_Calculadora \
+  --admin-rest-api 7600 \
+  --https-port-number 7843</pre>
+      <button class="btn-done" onclick="markDone('step-5')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3 -->
+  <div class="section-title">Fase 3 — Proyecto en el ACE Toolkit</div>
+
+  <!-- Paso 6 -->
+  <div class="step" id="step-6">
+    <div class="step-header" onclick="toggleStep('step-6')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">06</div>
+      <div class="step-title">Crear la Application en el ACE Toolkit</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>En el Toolkit: <strong>File → New → Application</strong>. Rellena el formulario:</p>
+      <ul>
+        <li><strong>Application name:</strong> <span class="inline-code">CalculadoraApp</span></li>
+        <li>Deja marcada la opción <em>Use default location</em></li>
+        <li>Haz clic en <strong>Finish</strong></li>
+      </ul>
+      <p>El Toolkit crea automáticamente la estructura del proyecto con los archivos <span class="inline-code">.project</span>, <span class="inline-code">.settings/</span> y <span class="inline-code">application.descriptor</span>.</p>
+      <div class="note">La aplicación aparece en la vista <strong>Application Development</strong> (lado izquierdo).</div>
+      <button class="btn-done" onclick="markDone('step-6')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 7 -->
+  <div class="step" id="step-7">
+    <div class="step-header" onclick="toggleStep('step-7')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">07</div>
+      <div class="step-title">Crear el Message Flow (CalculadoraFlow.msgflow)</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Dentro de <span class="inline-code">CalculadoraApp</span>: clic derecho → <strong>New → Message Flow</strong>. Nombre: <span class="inline-code">CalculadoraFlow</span>. Haz clic en <strong>Finish</strong>.</p>
+      <p>En el editor de flujo agrega los siguientes nodos desde la paleta y conéctalos en orden:</p>
+      <ol>
+        <li><strong>HTTP Input</strong> — panel <em>HTTP</em> de la paleta</li>
+        <li><strong>Compute</strong> — panel <em>Transformation</em></li>
+        <li><strong>HTTP Reply</strong> — panel <em>HTTP</em></li>
+      </ol>
+      <p>Conecta las terminales:</p>
+      <ul>
+        <li><span class="inline-code">HTTPInput.Out → Compute.In</span></li>
+        <li><span class="inline-code">Compute.Out → HTTPReply.In</span></li>
+      </ul>
+
+      <p><strong>Configuración del nodo HTTP Input:</strong></p>
+      <ul>
+        <li>Pestaña <em>Basic</em> → <strong>URL path suffix:</strong> <span class="inline-code">/calculadora</span></li>
+        <li><strong>Message domain:</strong> <span class="inline-code">JSON</span></li>
+      </ul>
+      <p><strong>Configuración del nodo Compute:</strong></p>
+      <ul>
+        <li>Pestaña <em>Basic</em> → <strong>ESQL module:</strong> (se llena automáticamente al crear el archivo ESQL en el siguiente paso)</li>
+      </ul>
+      <div class="warn">El nodo HTTP Input en ACE usa internamente el tipo <code>ComIbmWSInput.msgnode</code>. No lo confundas con el nodo <code>ComIbmHTTPInput</code>, que ya no existe en v13.</div>
+      <button class="btn-done" onclick="markDone('step-7')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 4 -->
+  <div class="section-title">Fase 4 — Lógica de negocio en ESQL</div>
+
+  <!-- Paso 8 -->
+  <div class="step" id="step-8">
+    <div class="step-header" onclick="toggleStep('step-8')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">08</div>
+      <div class="step-title">Crear el archivo ESQL (Calculadora_Compute.esql)</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Clic derecho en <span class="inline-code">CalculadoraApp</span> → <strong>New → ESQL File</strong>. Nombre: <span class="inline-code">Calculadora_Compute</span>. Haz clic en <strong>Finish</strong>.</p>
+      <p>Reemplaza el contenido del archivo con el siguiente código:</p>
+      <pre>CREATE COMPUTE MODULE Calculadora_Compute
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        -- Leer los valores de entrada del JSON recibido
+        DECLARE vNum1   DECIMAL InputRoot.JSON.Data.num1;
+        DECLARE vNum2   DECIMAL InputRoot.JSON.Data.num2;
+        DECLARE vOp     CHARACTER InputRoot.JSON.Data.operador;
+        DECLARE vResult DECIMAL 0;
+        DECLARE vError  CHARACTER '';
+
+        -- Realizar la operación solicitada
+        IF vOp = '+' THEN
+            SET vResult = vNum1 + vNum2;
+        ELSEIF vOp = '-' THEN
+            SET vResult = vNum1 - vNum2;
+        ELSEIF vOp = '*' THEN
+            SET vResult = vNum1 * vNum2;
+        ELSEIF vOp = '/' THEN
+            IF vNum2 = 0 THEN
+                SET vError = 'División entre cero no permitida';
+            ELSE
+                SET vResult = vNum1 / vNum2;
+            END IF;
+        ELSE
+            SET vError = 'Operador no válido. Use: +, -, *, /';
+        END IF;
+
+        -- Construir la respuesta JSON
+        SET OutputRoot.Properties        = InputRoot.Properties;
+        CREATE LASTCHILD OF OutputRoot DOMAIN 'JSON';
+        CREATE FIELD OutputRoot.JSON.Data;
+
+        IF vError = '' THEN
+            SET OutputRoot.JSON.Data.resultado  = vResult;
+            SET OutputRoot.JSON.Data.operacion  =
+                CAST(vNum1 AS CHARACTER) || ' ' || vOp
+                || ' ' || CAST(vNum2 AS CHARACTER);
+            SET OutputRoot.JSON.Data.error      = NULL;
+        ELSE
+            SET OutputRoot.JSON.Data.resultado  = NULL;
+            SET OutputRoot.JSON.Data.operacion  = NULL;
+            SET OutputRoot.JSON.Data.error      = vError;
+        END IF;
+
+        -- Ajustar encabezados HTTP de respuesta
+        SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 200;
+
+        RETURN TRUE;
+    END;
+END MODULE;</pre>
+      <p><em>El módulo lee los campos <code>num1</code>, <code>num2</code> y <code>operador</code> del JSON entrante, calcula el resultado y lo devuelve como JSON.</em></p>
+      <div class="note">Guarda el archivo con <strong>Ctrl+S</strong>. ACE validará la sintaxis automáticamente.</div>
+      <button class="btn-done" onclick="markDone('step-8')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 9 -->
+  <div class="step" id="step-9">
+    <div class="step-header" onclick="toggleStep('step-9')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">09</div>
+      <div class="step-title">Vincular el módulo ESQL al nodo Compute</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Abre <span class="inline-code">CalculadoraFlow.msgflow</span>. Haz doble clic en el nodo <strong>Compute</strong>. En la pestaña <em>Basic</em>:</p>
+      <ul>
+        <li><strong>ESQL module:</strong> <span class="inline-code">Calculadora_Compute</span></li>
+        <li>El campo <em>Compute expression</em> debe quedar como: <span class="inline-code">esql://routine/#Calculadora_Compute.Main</span></li>
+      </ul>
+      <div class="note">Si creaste el módulo antes que el flujo, el Toolkit puede autorellenar este campo. Verifica que coincida exactamente con el nombre del <code>MODULE</code> en el archivo <code>.esql</code>.</div>
+      <button class="btn-done" onclick="markDone('step-9')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 5 -->
+  <div class="section-title">Fase 5 — Despliegue y prueba</div>
+
+  <!-- Paso 10 -->
+  <div class="step" id="step-10">
+    <div class="step-header" onclick="toggleStep('step-10')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">10</div>
+      <div class="step-title">Desplegar la aplicación en el Integration Server</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Desde el Toolkit, clic derecho en <span class="inline-code">CalculadoraApp</span> → <strong>Deploy</strong>. Selecciona tu Integration Server <span class="inline-code">IS_Calculadora</span> y haz clic en <strong>Finish</strong>.</p>
+      <p>Alternativamente desde la línea de comandos:</p>
+      <pre># Crear el BAR file
+mqsicreatebar -data ~/ace-workspace \
+  -b CalculadoraApp.bar \
+  -a CalculadoraApp
+
+# Desplegar el BAR al Integration Server
+mqsideploy IS_Calculadora \
+  -e default \
+  -a CalculadoraApp.bar</pre>
+      <div class="note">El Integration Server debe estar corriendo. Verifica su estado con <code>mqsilist IS_Calculadora</code>.</div>
+      <button class="btn-done" onclick="markDone('step-10')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 11 -->
+  <div class="step" id="step-11">
+    <div class="step-header" onclick="toggleStep('step-11')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">11</div>
+      <div class="step-title">Probar el servicio HTTP (puerto 7800)</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Antes de probar HTTPS, verifica que el flujo funcione correctamente sobre HTTP:</p>
+      <pre>curl -s -X POST http://localhost:7800/calculadora \
+  -H "Content-Type: application/json" \
+  -d '{"num1": 10, "num2": 3, "operador": "+"}'</pre>
+      <p>Respuesta esperada:</p>
+      <pre>{
+  "resultado": 13,
+  "operacion": "10 + 3",
+  "error": null
+}</pre>
+      <p>Prueba la división entre cero:</p>
+      <pre>curl -s -X POST http://localhost:7800/calculadora \
+  -H "Content-Type: application/json" \
+  -d '{"num1": 5, "num2": 0, "operador": "/"}'</pre>
+      <p>Respuesta esperada:</p>
+      <pre>{
+  "resultado": null,
+  "operacion": null,
+  "error": "División entre cero no permitida"
+}</pre>
+      <button class="btn-done" onclick="markDone('step-11')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 12 -->
+  <div class="step" id="step-12">
+    <div class="step-header" onclick="toggleStep('step-12')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">12</div>
+      <div class="step-title">Probar el servicio HTTPS (puerto 7843)</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Ahora prueba el mismo endpoint sobre HTTPS. Usa <span class="inline-code">-k</span> (o <span class="inline-code">--insecure</span>) porque el certificado es auto-firmado y no está en el almacén de confianza del sistema:</p>
+      <pre>curl -sk -X POST https://localhost:7843/calculadora \
+  -H "Content-Type: application/json" \
+  -d '{"num1": 15, "num2": 4, "operador": "*"}'</pre>
+      <p>Respuesta esperada:</p>
+      <pre>{
+  "resultado": 60,
+  "operacion": "15 * 4",
+  "error": null
+}</pre>
+      <div class="note">Para confiar en el certificado sin <code>-k</code>, agrégalo al almacén de confianza del sistema o usa la opción <code>--cacert ~/ace-certs/server.crt</code> en curl.</div>
+      <button class="btn-done" onclick="markDone('step-12')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 6 -->
+  <div class="section-title">Fase 6 — Referencia rápida</div>
+
+  <!-- Paso 13 -->
+  <div class="step" id="step-13">
+    <div class="step-header" onclick="toggleStep('step-13')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">13</div>
+      <div class="step-title">Contrato de la API: request y response JSON</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p><strong>Request</strong> — POST <span class="inline-code">https://localhost:7843/calculadora</span></p>
+      <pre>{
+  "num1":     &lt;número decimal&gt;,
+  "num2":     &lt;número decimal&gt;,
+  "operador": "&lt;+, -, *, /&gt;"
+}</pre>
+      <p><strong>Response exitosa</strong></p>
+      <pre>{
+  "resultado":  &lt;número decimal&gt;,
+  "operacion":  "num1 op num2",
+  "error":      null
+}</pre>
+      <p><strong>Response con error</strong></p>
+      <pre>{
+  "resultado":  null,
+  "operacion":  null,
+  "error":      "&lt;descripción del error&gt;"
+}</pre>
+      <p><strong>Casos de error manejados:</strong></p>
+      <ul>
+        <li>División entre cero</li>
+        <li>Operador no válido (distinto de <span class="inline-code">+</span>, <span class="inline-code">-</span>, <span class="inline-code">*</span>, <span class="inline-code">/</span>)</li>
+      </ul>
+      <button class="btn-done" onclick="markDone('step-13')">Marcar como completado</button>
+    </div>
+  </div>
+
+  <!-- Paso 14 -->
+  <div class="step" id="step-14">
+    <div class="step-header" onclick="toggleStep('step-14')">
+      <div class="step-check"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step-num">14</div>
+      <div class="step-title">Resumen de archivos creados en el proyecto</div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="step-body">
+      <p>Al finalizar la guía, tu workspace de ACE debe contener:</p>
+      <pre>CalculadoraApp/
+├── .project
+├── .settings/
+│   └── com.ibm.etools.mft.descriptor.base.prefs
+├── application.descriptor
+├── CalculadoraFlow.msgflow
+└── Calculadora_Compute.esql
+
+~/ace-certs/
+├── server.key    ← clave privada RSA
+├── server.crt    ← certificado X.509 auto-firmado
+└── server.p12    ← almacén PKCS#12 para ACE
+
+~/ace-work/IS_Calculadora/config/
+└── server.conf.yaml  ← configuración HTTPS del servidor</pre>
+      <div class="note">El <span class="inline-code">.project</span> y <span class="inline-code">application.descriptor</span> los genera el Toolkit automáticamente. No los edites a mano a menos que sepas exactamente qué cambiar.</div>
+      <button class="btn-done" onclick="markDone('step-14')">Marcar como completado</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  <p>Made with IBM Bob</p>
+</footer>
+
+<script>
+  var TOTAL = 14;
+
+  function toggleStep(id) {
+    var el = document.getElementById(id);
+    el.classList.toggle('open');
+  }
+
+  function markDone(id) {
+    var el = document.getElementById(id);
+    el.classList.add('done');
+    el.classList.remove('open');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    var done = document.querySelectorAll('.step.done').length;
+    var pct  = Math.round((done / TOTAL) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-label').textContent =
+      'Progreso: ' + done + ' de ' + TOTAL + ' pasos completados' +
+      (done === TOTAL ? ' — ¡Guía completada! 🎉' : '');
+  }
+
+  // Abrir el primer paso por defecto
+  document.getElementById('step-1').classList.add('open');
+</script>
+</body>
+</html>
